@@ -1,4 +1,4 @@
-const CACHE_NAME = 'montenegro-agenda-pwa-v1';
+const CACHE_NAME = 'montenegro-agenda-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -210,13 +210,13 @@
     title="Montenegro — Gestão de Agenda e Atividades"
   ></iframe>
 
-  <!-- CONVITE DE INSTALAÇÃO PWA (1 TOQUE NO ANDROID / GUIA NO IPHONE) -->
+  <!-- CONVITE DE INSTALAÇÃO PWA (1 TOQUE NO PC E ANDROID / GUIA NO IPHONE) -->
   <div id="pwaBanner" role="dialog" aria-label="Instalar aplicativo">
     <div class="pwa-row">
       <img src="icon-192.png" class="pwa-icon" alt="Montenegro">
       <div>
-        <div class="pwa-title">Instalar Montenegro no celular?</div>
-        <div class="pwa-sub">Adicione o ícone dourado na tela inicial para abrir em 1 toque.</div>
+        <div class="pwa-title">Instalar Montenegro Agenda?</div>
+        <div class="pwa-sub">Acesse como aplicativo no PC ou celular em 1 toque.</div>
       </div>
     </div>
     <div class="pwa-actions">
@@ -253,10 +253,38 @@
     function hideSplash() {
       splash.classList.add('hide');
     }
+    function notifyFramePwaState() {
+      try {
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage(
+            { type: 'MONTENEGRO_PWA_STATE', standalone: isStandalone(), canPrompt: !!deferredPrompt },
+            '*'
+          );
+        }
+      } catch (e) {}
+    }
+
     frame.addEventListener('load', function () {
       setTimeout(hideSplash, 250);
+      setTimeout(notifyFramePwaState, 400);
     });
     setTimeout(hideSplash, 4500);
+
+    // Ouve pedidos de instalação vindos do botão "Instalar Aplicativo" dentro do sistema
+    window.addEventListener('message', function (ev) {
+      if (!ev || !ev.data) return;
+      if (ev.data.type === 'MONTENEGRO_PWA_PING') {
+        notifyFramePwaState();
+      } else if (ev.data.type === 'MONTENEGRO_REQUEST_INSTALL') {
+        triggerInstall();
+      }
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      dismissBanner();
+      notifyFramePwaState();
+    });
 
     function isStandalone() {
       return (
@@ -278,7 +306,7 @@
     }
 
     function showBanner() {
-      if (isStandalone() || wasDismissed() || !isMobile()) return;
+      if (isStandalone() || wasDismissed()) return;
       document.getElementById('pwaBanner').classList.add('show');
     }
 
@@ -292,11 +320,13 @@
       dismissBanner();
     }
 
-    // Captura evento nativo de instalação 1-toque no Android Chrome/Edge
+    // Captura evento nativo de instalação 1-toque no PC (Chrome/Edge) e no Android
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
-      showBanner();
+      setTimeout(function () {
+        if (deferredPrompt) showBanner();
+      }, 1500);
     });
 
     // No iPhone/iPad (Safari), mostra o convite no 1º acesso
@@ -321,9 +351,11 @@
       if (isIos()) {
         document.getElementById('pwaBanner').classList.remove('show');
         document.getElementById('iosModal').classList.add('show');
-      } else {
-        // Fallback se Android não disparou beforeinstallprompt ainda
+      } else if (isMobile()) {
         alert('Toque nos 3 pontinhos (⋮) no canto superior direito do navegador e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+        dismissBanner();
+      } else {
+        alert('No Chrome ou Edge do computador, clique no ícone de instalar aplicativo no canto direito da barra de endereço (ou menu ⋮ → Salvar e compartilhar → Instalar página como aplicativo).');
         dismissBanner();
       }
     }
