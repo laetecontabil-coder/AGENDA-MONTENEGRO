@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Montenegro — Gestão de Agenda e Atividades</title>
+  <meta name="description" content="Sistema de Gestão de Agenda e Atividades — Montenegro Assessoria Contábil">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Montenegro">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #f1f5f9;
+      z-index: 1;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: radial-gradient(circle at center, #111827 0%, #000000 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #f8fafc;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #splash img {
+      width: 184px;
+      height: 184px;
+      object-fit: contain;
+      border-radius: 16px;
+    }
+
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(200, 162, 75, 0.25);
+      border-top-color: #c8a24b;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .splash-text {
+      font-size: 13px;
+      color: #cbd5e1;
+      letter-spacing: 0.3px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Banner nativo de instalação PWA */
+    #pwaBanner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 50;
+      max-width: 430px;
+      margin: 0 auto;
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(200, 162, 75, 0.6);
+      border-radius: 14px;
+      padding: 13px 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #pwaBanner.show {
+      display: flex;
+    }
+
+    .pwa-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pwa-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(200, 162, 75, 0.6);
+      background: #000;
+      flex-shrink: 0;
+    }
+
+    .pwa-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .pwa-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .pwa-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .pwa-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .pwa-btn-ghost {
+      background: transparent;
+      color: #cbd5e1;
+    }
+
+    .pwa-btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b3892f);
+      color: #0f172a;
+    }
+
+    #iosModal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #iosModal.show {
+      display: flex;
+    }
+
+    .ios-box {
+      width: 100%;
+      max-width: 430px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .ios-box h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .ios-step {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- SPLASH INSTANTÂNEO -->
+  <div id="splash">
+    <img src="logo-splash.png" alt="Montenegro Assessoria Contábil">
+    <div class="splash-spinner"></div>
+    <div class="splash-text">Carregando sistema...</div>
+  </div>
+
+  <!-- WEB APP EM TELA CHEIA -->
+  <iframe
+    id="appFrame"
+    src="https://script.google.com/macros/s/AKfycbyT-M_zaK1VB7rSjlG5KPL9vQ7-Nc_q37PAg2jnc88zx1PYHK3vh56iTkCOFYKDMKEf/exec?pwa=1"
+    allow="clipboard-write"
+    title="Montenegro — Gestão de Agenda e Atividades"
+  ></iframe>
+
+  <!-- CONVITE DE INSTALAÇÃO PWA (1 TOQUE NO ANDROID / GUIA NO IPHONE) -->
+  <div id="pwaBanner" role="dialog" aria-label="Instalar aplicativo">
+    <div class="pwa-row">
+      <img src="icon-192.png" class="pwa-icon" alt="Montenegro">
+      <div>
+        <div class="pwa-title">Instalar Montenegro no celular?</div>
+        <div class="pwa-sub">Adicione o ícone dourado na tela inicial para abrir em 1 toque.</div>
+      </div>
+    </div>
+    <div class="pwa-actions">
+      <button type="button" class="pwa-btn pwa-btn-ghost" onclick="dismissBanner()">Agora não</button>
+      <button type="button" class="pwa-btn pwa-btn-gold" onclick="triggerInstall()">Instalar Agora</button>
+    </div>
+  </div>
+
+  <!-- GUIA RÁPIDO PARA IPHONE (SAFARI) -->
+  <div id="iosModal" onclick="if (event.target === this) closeIosModal();">
+    <div class="ios-box">
+      <h3>Adicionar Montenegro à Tela de Início</h3>
+      <div class="ios-step"><strong>1.</strong> Toque no botão <strong>Compartilhar</strong> (ícone de quadrado com seta para cima <strong>&#8593;</strong>) na barra do Safari.</div>
+      <div class="ios-step"><strong>2.</strong> Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</div>
+      <div class="ios-step"><strong>3.</strong> Toque em <strong>Adicionar</strong> — o ícone da Montenegro aparecerá na sua tela inicial!</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="pwa-btn pwa-btn-gold" onclick="closeIosModal()">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var DISMISS_KEY = 'montenegro_pwa_dismissed_v1';
+    var deferredPrompt = null;
+
+    // Registra Service Worker para habilitar instalação PWA nativa
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+
+    // Esconde splash assim que o iframe carregar (com fallback máximo de 4s)
+    var frame = document.getElementById('appFrame');
+    var splash = document.getElementById('splash');
+    function hideSplash() {
+      splash.classList.add('hide');
+    }
+    frame.addEventListener('load', function () {
+      setTimeout(hideSplash, 250);
+    });
+    setTimeout(hideSplash, 4500);
+
+    function isStandalone() {
+      return (
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIos() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    }
+
+    function isMobile() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || window.innerWidth <= 820;
+    }
+
+    function wasDismissed() {
+      try { return !!localStorage.getItem(DISMISS_KEY); } catch (e) { return false; }
+    }
+
+    function showBanner() {
+      if (isStandalone() || wasDismissed() || !isMobile()) return;
+      document.getElementById('pwaBanner').classList.add('show');
+    }
+
+    function dismissBanner() {
+      document.getElementById('pwaBanner').classList.remove('show');
+      try { localStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
+    }
+
+    function closeIosModal() {
+      document.getElementById('iosModal').classList.remove('show');
+      dismissBanner();
+    }
+
+    // Captura evento nativo de instalação 1-toque no Android Chrome/Edge
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      showBanner();
+    });
+
+    // No iPhone/iPad (Safari), mostra o convite no 1º acesso
+    window.addEventListener('load', function () {
+      if (isIos() && !isStandalone() && !wasDismissed()) {
+        setTimeout(showBanner, 1800);
+      }
+    });
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try {
+          var res = await deferredPrompt.userChoice;
+          if (res && res.outcome === 'accepted') {
+            dismissBanner();
+          }
+        } catch (e) {}
+        deferredPrompt = null;
+        return;
+      }
+      if (isIos()) {
+        document.getElementById('pwaBanner').classList.remove('show');
+        document.getElementById('iosModal').classList.add('show');
+      } else {
+        // Fallback se Android não disparou beforeinstallprompt ainda
+        alert('Toque nos 3 pontinhos (⋮) no canto superior direito do navegador e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".');
+        dismissBanner();
+      }
+    }
+  </script>
+</body>
+</html>
